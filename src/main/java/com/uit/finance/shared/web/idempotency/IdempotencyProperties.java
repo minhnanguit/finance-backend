@@ -14,5 +14,10 @@ public record IdempotencyProperties(
     @DefaultValue("30s") Duration inProgressTtl,
     /** Only requests whose path starts with one of these are protected. */
     @DefaultValue("/api/") List<String> protectedPathPrefixes,
+    /**
+     * Exact paths exempt from the filter. The filter stores the full response in Redis; endpoints
+     * that write nothing but return private content (ADR-010) must not be kept there.
+     */
+    @DefaultValue({}) List<String> excludedPaths,
     /** Requests above this size are rejected with 413 instead of being fingerprinted. */
     @DefaultValue("1048576") int maxBodyBytes) {}

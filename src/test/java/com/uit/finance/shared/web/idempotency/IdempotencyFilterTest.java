@@ -39,7 +39,11 @@ class IdempotencyFilterTest {
         new IdempotencyFilter(
             store,
             new IdempotencyProperties(
-                Duration.ofHours(24), Duration.ofSeconds(30), List.of("/api/"), 1024),
+                Duration.ofHours(24),
+                Duration.ofSeconds(30),
+                List.of("/api/"),
+                List.of("/api/v1/private"),
+                1024),
             problems,
             new ProblemDetailWriter(mapper));
     invocations = 0;
@@ -116,6 +120,14 @@ class IdempotencyFilterTest {
     assertThat(filter.shouldNotFilter(get)).isTrue();
     MockHttpServletRequest outside = new MockHttpServletRequest("POST", "/actuator/refresh");
     assertThat(filter.shouldNotFilter(outside)).isTrue();
+  }
+
+  @Test
+  void excludedPathsAreExactMatches() {
+    MockHttpServletRequest excluded = new MockHttpServletRequest("POST", "/api/v1/private");
+    assertThat(filter.shouldNotFilter(excluded)).isTrue();
+    MockHttpServletRequest child = new MockHttpServletRequest("POST", "/api/v1/private/other");
+    assertThat(filter.shouldNotFilter(child)).isFalse();
   }
 
   // --- helpers -------------------------------------------------------------------------------

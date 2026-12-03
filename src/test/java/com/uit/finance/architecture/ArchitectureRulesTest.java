@@ -56,6 +56,10 @@ class ArchitectureRulesTest {
     "..modules.recurring.application.port.out.."
   };
 
+  private static final String[] ASSISTANT_LOGGING_PACKAGES = {
+    "..modules.assistant.adapter.out.telemetry..", "..modules.assistant.adapter.out.redis.."
+  };
+
   @ArchTest
   static final ArchRule rule1_domainAndKernelAreFrameworkFree =
       noClasses()
@@ -188,6 +192,30 @@ class ArchitectureRulesTest {
           .because(
               "every query and write on user data must be scoped to its owner, or user A can read"
                   + " or overwrite user B's ledger by id (ADR-006 B1, OWASP API1)");
+
+  @ArchTest
+  static final ArchRule rule11a_assistantLogsOnlyFromTelemetryAndCounters =
+      noClasses()
+          .that()
+          .resideInAPackage("..modules.assistant..")
+          .and()
+          .resideOutsideOfPackages(ASSISTANT_LOGGING_PACKAGES)
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("org.slf4j..")
+          .because("what the user said must never reach a log (ADR-010 §7, ADR-006 B8)");
+
+  @ArchTest
+  static final ArchRule rule11b_assistantLoggersNeverSeeSpokenContent =
+      noClasses()
+          .that()
+          .resideInAnyPackage(ASSISTANT_LOGGING_PACKAGES)
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              ".*\\.modules\\.assistant\\..*(InterpretRequest|Interpretation|InterpretedTransaction"
+                  + "|TransactionDraft|ParseTransactionCommand|CategoryChoice|AccountChoice|ChoiceCodes)")
+          .because("a class that can log must not be able to reach the sentence or its content");
 
   private static ArchCondition<JavaMethod> takeAParameterOfType(Class<?> type) {
     return new ArchCondition<>("take a parameter of type " + type.getSimpleName()) {

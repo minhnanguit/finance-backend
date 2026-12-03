@@ -1,6 +1,7 @@
 package com.uit.finance.shared.web;
 
 import com.uit.finance.shared.kernel.DomainException;
+import com.uit.finance.shared.kernel.ErrorCategory;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,7 +48,8 @@ public class ProblemDetailsExceptionHandler extends ResponseEntityExceptionHandl
   @ExceptionHandler(DomainException.class)
   ResponseEntity<Object> handleDomain(DomainException ex) {
     HttpStatus status = HttpStatusMapping.of(ex.category());
-    if (status.is5xxServerError()) {
+    // UNAVAILABLE is an expected answer (e.g. open circuit) the module already reports itself.
+    if (status.is5xxServerError() && ex.category() != ErrorCategory.UNAVAILABLE) {
       log.error("Domain failure mapped to 5xx", ex);
     }
     return respond(problems.create(status, ex.code(), ex.getMessage()));

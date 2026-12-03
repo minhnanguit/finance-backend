@@ -14,7 +14,7 @@ export KEYCLOAK_ISSUER_URI := $(KC_PUBLIC_URL)/realms/finance
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs run health swagger rabbit kc kc-db mail tunnel tunnel-off tunnel-url test itest build fmt lint api clean \
+.PHONY: help up down reset ps logs run health swagger rabbit kc kc-db mail tunnel tunnel-off tunnel-url test itest assistant-eval build fmt lint api clean \
         prod-secrets prod-up prod-realm prod-down prod-ps prod-logs prod-health prod-backup \
         srv-setup srv-sync srv-env srv-smtp-key srv-ci srv-deploy srv-logs srv-admin
 
@@ -50,6 +50,7 @@ logs: ## Xem log realtime của hạ tầng (Ctrl+C để thoát)
 
 run: ## Chạy Spring Boot ở cổng 18473 — chiếm terminal, Ctrl+C để dừng
 	KEYCLOAK_ADMIN_CLIENT_SECRET="$${KEYCLOAK_ADMIN_CLIENT_SECRET:-$$(sed -n 's/^KC_FINANCE_BACKEND_SECRET=//p' deploy/.env 2>/dev/null | tail -1)}" \
+	GEMINI_API_KEY="$${GEMINI_API_KEY:-$$(sed -n 's/^GEMINI_API_KEY=//p' deploy/.env 2>/dev/null | tail -1)}" \
 	  $(GRADLE) bootRun
 
 health: ## Gọi /actuator/health để biết backend đã sống chưa
@@ -196,6 +197,9 @@ test: ## Chạy unit test + ArchUnit + Modulith verify (không cần Docker)
 
 itest: ## Chạy integration test bằng Testcontainers (bắt buộc có Docker)
 	$(GRADLE) integrationTest
+
+assistant-eval: ## Chấm Gemini thật trên bộ câu mẫu (cần GEMINI_API_KEY, tốn lượt của khoá, không chạy trong CI)
+	GEMINI_API_KEY="$${GEMINI_API_KEY:-$$(sed -n 's/^GEMINI_API_KEY=//p' deploy/.env 2>/dev/null | tail -1)}" $(GRADLE) -q assistantEval
 
 build: ## Build đầy đủ: test + kiểm tra format + đóng gói boot jar
 	$(GRADLE) build
