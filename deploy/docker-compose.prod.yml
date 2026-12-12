@@ -154,6 +154,12 @@ services:
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/finance/protocol/openid-connect/certs
       KEYCLOAK_ADMIN_BASE_URL: http://keycloak:8080
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KC_FINANCE_BACKEND_SECRET}
+      # Nhập giao dịch bằng giọng nói (ADR-010). Trống thì endpoint trả 503, app dùng bộ đọc trên máy.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-true}
+      ASSISTANT_DAILY_LIMIT: ${ASSISTANT_DAILY_LIMIT:-20}
+      ASSISTANT_BUDGET_PER_MINUTE: ${ASSISTANT_BUDGET_PER_MINUTE:-8}
+      ASSISTANT_BUDGET_PER_DAY: ${ASSISTANT_BUDGET_PER_DAY:-200}
     depends_on:
       postgres:
         condition: service_healthy

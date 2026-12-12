@@ -26,6 +26,7 @@ val mapstructVersion = "1.6.3"
 val archunitVersion = "1.5.0"
 val springModulithVersion = "2.1.1"
 val springdocVersion = "3.1.1"
+val resilience4jVersion = "2.4.0"
 
 dependencies {
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
@@ -47,6 +48,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     // In-memory cache for the subject -> user id mapping on the authentication hot path
     implementation("com.github.ben-manes.caffeine:caffeine")
+
+    // Assistant: circuit breaker + bulkhead around the AI provider (core only, no Spring starter, ADR-010)
+    implementation("io.github.resilience4j:resilience4j-circuitbreaker:$resilience4jVersion")
+    implementation("io.github.resilience4j:resilience4j-bulkhead:$resilience4jVersion")
 
     // Messaging
     implementation("org.springframework.boot:spring-boot-starter-amqp")
@@ -185,6 +190,14 @@ tasks.withType<Test>().configureEach {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         showStandardStreams = false
     }
+}
+
+// Scores the real AI provider against the sample sentences. Uses real quota: never part of check/CI.
+tasks.register<JavaExec>("assistantEval") {
+    group = "verification"
+    description = "Runs the voice sentences against the real Gemini API (needs GEMINI_API_KEY)"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.uit.finance.modules.assistant.adapter.out.client.AssistantEval")
 }
 
 spotless {

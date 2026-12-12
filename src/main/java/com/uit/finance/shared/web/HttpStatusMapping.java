@@ -17,6 +17,8 @@ final class HttpStatusMapping {
       case FORBIDDEN -> HttpStatus.FORBIDDEN;
       case BUSINESS_RULE -> HttpStatus.UNPROCESSABLE_CONTENT;
       case GONE -> HttpStatus.GONE;
+      case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
+      case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
     };
   }
 }

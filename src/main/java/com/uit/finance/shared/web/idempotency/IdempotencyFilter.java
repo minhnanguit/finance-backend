@@ -63,6 +63,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       return true;
     }
     String path = request.getRequestURI();
+    if (properties.excludedPaths().contains(path)) {
+      return true;
+    }
     return properties.protectedPathPrefixes().stream().noneMatch(path::startsWith);
   }
 

@@ -109,6 +109,29 @@ app:
       # Quyền manage-users nên KHÔNG có giá trị mặc định trong code: local thì `make up` sinh ngẫu nhiên vào
       # deploy/.env và `make run` truyền vào đây; production lấy từ secret manager.
       client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+  # Nhập giao dịch bằng giọng nói (ADR-010). Không có khoá thì endpoint trả 503 và app dùng bộ đọc trên máy.
+  assistant:
+    # Công tắc tắt khẩn cấp.
+    enabled: ${ASSISTANT_ENABLED:true}
+    max-concurrent: 8
+    quota:
+      daily-limit: ${ASSISTANT_DAILY_LIMIT:20}
+      zone: Asia/Ho_Chi_Minh
+    # Trần cả hệ thống = 80% giới hạn của khoá Gemini. GIÁ TRỊ TẠM: xem giới hạn thật của khoá trong AI Studio rồi sửa.
+    budget:
+      per-minute: ${ASSISTANT_BUDGET_PER_MINUTE:8}
+      per-day: ${ASSISTANT_BUDGET_PER_DAY:200}
+      # Nhà cung cấp tính ngày theo giờ này.
+      zone: America/Los_Angeles
+    gemini:
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      api-key: ${GEMINI_API_KEY:}
+      connect-timeout: 1s
+      read-timeout: 4s
+      # Hạn chót cả lời gọi; app chờ tối đa 6 giây.
+      deadline: 4500ms
+      # 0 = tắt suy luận mở rộng; model không nhận tham số này thì đặt -1.
+      thinking-budget: ${GEMINI_THINKING_BUDGET:0}
   # Giới hạn theo endpoint (ADR-006 B4). Thêm endpoint = thêm dòng, không sửa code.
   request-limits:
     rate-limit-enabled: true
@@ -128,10 +151,24 @@ app:
         path: /api/v1/me
         limit: 5
         window: 1m
+      # Mỗi lần gọi tốn lượt Gemini (ADR-010 §2).
+      - name: assistant-parse
+        method: POST
+        path: /api/v1/assistant/parse-transaction
+        limit: 5
+        window: 1m
+      - name: assistant-quota
+        method: GET
+        path: /api/v1/assistant/quota
+        limit: 60
+        window: 1m
     body-limits:
       - method: POST
         path: /api/v1/sync/push
         max-size: 256KB
+      - method: POST
+        path: /api/v1/assistant/parse-transaction
+        max-size: 96KB
   sync:
     op-log-retention: 30d
     op-log-purge-cron: "0 30 3 * * *"
@@ -149,6 +186,9 @@ app:
     in-progress-ttl: 30s
     protected-path-prefixes:
       - /api/
+    # Response có ghi chú lấy từ câu nói: không được nằm trong Redis (ADR-010 §5). Không ghi sổ nên gọi lại vô hại.
+    excluded-paths:
+      - /api/v1/assistant/parse-transaction
     max-body-bytes: 1048576
 
 logging:
